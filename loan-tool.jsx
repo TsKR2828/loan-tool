@@ -529,12 +529,11 @@ export default function LoanTool() {
         </div>
         {!embed && (
           <div style={{ padding: "16px 0 40px", borderTop: `1px solid ${C.border}` }}>
-            <div style={{ fontSize: 11, color: C.fog, fontWeight: 600, letterSpacing: "0.04em", marginBottom: 8 }}>
-              SEO 內容區（示意）</div>
             <div style={{ fontSize: 12, color: C.fog, lineHeight: 1.8 }}>
-              這裡根據使用者操作過的 tab 和輸入的數字範圍，動態產生對應的延伸內容。
-              試算完方案比較→帶出年期選擇指南。用過提前還款→帶出提前還款注意事項。
-              跑完升息測試→帶出固定利率 vs 浮動利率的比較。每組數字生成不同內容，頁面永遠是活的。
+              根據 tab 和輸入的數字範圍，動態產生對應的延伸內容。
+            </div>
+            <div style={{ fontSize: 11, color: C.fog, lineHeight: 1.8, marginTop: 8 }}>
+              ※本試算工具僅提供參考，請以實際核貸金額為主，提醒您簽約前務必詳閱合約！
             </div>
           </div>
         )}
