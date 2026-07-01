@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f4f0;color:#1a1a18;padding:20px}
+.lt{max-width:680px;margin:0 auto}
+.desc{font-size:13px;color:#6b6860;line-height:1.7;margin-bottom:16px}
+.fg{margin-bottom:12px}
+.fg label{display:block;font-size:11px;color:#a8a49c;font-weight:600;letter-spacing:.04em;margin-bottom:3px}
+.iw{display:flex;align-items:center;border:1px solid #e3e1db;border-radius:6px;background:#fff}
+.iw input{flex:1;padding:8px 10px;border:none;font-size:15px;font-weight:500;color:#1a1a18;background:transparent;outline:none;font-variant-numeric:tabular-nums;min-width:0}
+.iw .sf{padding:0 10px 0 0;font-size:12px;color:#a8a49c;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.bar-row{display:flex;align-items:center;gap:12px;padding:10px 0}
+.bar-row+.bar-row{border-top:1px solid #eeece7}
+.bar-rate{width:70px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;flex-shrink:0}
+.bar-wrap{flex:1;position:relative;height:28px;background:#eeece7;border-radius:4px;overflow:hidden}
+.bar-fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;transition:width .3s}
+.bar-val{position:absolute;left:10px;top:0;bottom:0;display:flex;align-items:center;font-size:13px;font-weight:600;color:#1a1a18;font-variant-numeric:tabular-nums}
+.bar-diff{width:90px;font-size:12px;font-variant-numeric:tabular-nums;text-align:right;flex-shrink:0}
+.note{margin-top:14px;padding:12px 16px;border-radius:6px;font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="lt">
+  <p class="desc">模擬利率上升對月付金額的影響。台灣正處於利率調整週期，提前了解壓力區間有助於抓安全邊際。</p>
+  <div class="grid">
+    <div class="fg"><label>貸款金額</label><div class="iw"><input type="number" id="st-pr" value="500" step="10" min="0"><span class="sf">萬元</span></div></div>
+    <div class="fg"><label>目前利率</label><div class="iw"><input type="number" id="st-rt" value="2.2" step="0.1" min="0"><span class="sf">%</span></div></div>
+    <div class="fg"><label>年期</label><div class="iw"><input type="number" id="st-yr" value="30" min="1" max="40"><span class="sf">年</span></div></div>
+  </div>
+  <div id="st-results" style="margin-top:16px"></div>
+</div>
+<script>
+(function(){
+  var f=function(n){return Math.round(n).toLocaleString('zh-TW')};
+  var wan=function(n){return n>=1e8?(n/1e8).toFixed(1)+' 億':n>=1e4?Math.round(n/1e4)+' 萬':f(n)};
+  var bumps=[0,0.5,1,1.5,2];
+  var barC=['#2c5545','#5a8a6a','#c4975a','#c47040','#9e3a2a'];
+
+  function calcLoan(P,rate,yrs){
+    P=P*1e4;var r=rate/100/12,n=yrs*12;
+    if(P<=0||n<=0)return{mp:0,tI:0};
+    var mp=r===0?P/n:P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
+    var bal=P,tI=0;
+    for(var m=1;m<=n;m++){
+      var ii=bal*(r||0);
+      bal=Math.max(0,bal-(mp-ii));
+      tI+=ii;
+    }
+    return{mp:Math.round(mp),tI:Math.round(tI)};
+  }
+
+  function up(){
+    var P=parseFloat(document.getElementById('st-pr').value)||0;
+    var R=parseFloat(document.getElementById('st-rt').value)||0;
+    var Y=parseInt(document.getElementById('st-yr').value)||30;
+
+    var results=[];
+    for(var j=0;j<bumps.length;j++){
+      var rate=R+bumps[j];
+      var loan=calcLoan(P,rate,Y);
+      results.push({bump:bumps[j],rate:rate,mp:loan.mp,ti:loan.tI});
+    }
+
+    var base=results[0];
+    var maxMP=results[results.length-1].mp;
+    var el=document.getElementById('st-results');
+
+    if(!base.mp||base.mp<=0){el.innerHTML='';return}
+
+    var h='';
+    for(var i=0;i<results.length;i++){
+      var r=results[i];
+      var diff=r.mp-base.mp;
+      var pct=maxMP>0?(r.mp/maxMP)*100:0;
+
+      h+='<div class="bar-row">';
+      h+='<div class="bar-rate" style="color:'+barC[i]+'">'+r.rate.toFixed(1)+'%</div>';
+      h+='<div class="bar-wrap">';
+      h+='<div class="bar-fill" style="width:'+Math.max(pct,20)+'%;background:'+barC[i]+';opacity:'+(0.15+i*0.12)+'"></div>';
+      h+='<div class="bar-val">NT$ '+f(r.mp)+'</div>';
+      h+='</div>';
+      h+='<div class="bar-diff" style="color:'+(i===0?'#a8a49c':'#9e3a2a')+';font-weight:'+(i>0?'600':'400')+'">';
+      h+=(i===0?'目前':'+'+f(diff)+'/月');
+      h+='</div>';
+      h+='</div>';
+    }
+
+    var worst=results[results.length-1];
+    var wDiff=worst.mp-base.mp;
+    var tiDiff=worst.ti-base.ti;
+    var pctInc=base.mp>0?((wDiff/base.mp)*100).toFixed(0):'0';
+
+    h+='<div class="note" style="background:#faf0ed;color:#6b6860">';
+    h+='若利率從 '+base.rate.toFixed(1)+'% 升至 '+worst.rate.toFixed(1)+'%，';
+    h+='月付增加 NT$ '+f(wDiff)+'（增幅 '+pctInc+'%）。';
+    h+='整個貸款期間的總利息差距達 '+wan(Math.abs(tiDiff))+'。';
+    h+='</div>';
+
+    el.innerHTML=h;
+  }
+
+  document.querySelectorAll('#st-pr,#st-rt,#st-yr').forEach(function(el){
+    el.addEventListener('input',up);
+  });
+  up();
+})();
+</script>
+</body>
+</html>
