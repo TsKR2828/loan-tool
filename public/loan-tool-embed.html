@@ -1,10 +1,10 @@
 <!-- ===== 貸款試算工具（單檔嵌入版．無外部相依）===== -->
 <div id="lt-embed">
-  <div class="lt-tabs">
-    <button type="button" class="lt-tab on" data-t="cp">方案比較</button>
-    <button type="button" class="lt-tab" data-t="pp">提前還款</button>
-    <button type="button" class="lt-tab" data-t="af">負擔能力</button>
-    <button type="button" class="lt-tab" data-t="st">升息測試</button>
+  <div class="lt-tabs" role="tablist">
+    <button type="button" class="lt-tab on" data-t="cp" role="tab" aria-selected="true">方案比較</button>
+    <button type="button" class="lt-tab" data-t="pp" role="tab" aria-selected="false">提前還款</button>
+    <button type="button" class="lt-tab" data-t="af" role="tab" aria-selected="false">負擔能力</button>
+    <button type="button" class="lt-tab" data-t="st" role="tab" aria-selected="false">升息測試</button>
   </div>
 
   <!-- 方案比較 -->
@@ -12,30 +12,30 @@
     <div class="lt-panels">
       <div class="lt-pn">
         <div class="lt-pnhd"><span class="lt-dot" style="background:#2c5545"></span><b>方案 A</b></div>
-        <div class="lt-fg"><label>貸款金額</label><div class="lt-iw"><input type="number" data-f="cp-pA" value="500" step="10" min="0"><span class="lt-sf">萬元</span></div></div>
+        <div class="lt-fg"><label for="lt-cp-pA">貸款金額</label><div class="lt-iw"><input type="number" id="lt-cp-pA" data-f="cp-pA" value="500" step="10" min="1" max="100000"><span class="lt-sf">萬元</span></div></div>
         <div class="lt-row">
-          <div class="lt-fg"><label>前期利率</label><div class="lt-iw"><input type="number" data-f="cp-irA" value="0" step="0.1" min="0" max="20"><span class="lt-sf">%</span></div></div>
-          <div class="lt-fg"><label>前期</label><div class="lt-iw"><input type="number" data-f="cp-imA" value="0" min="0" max="60"><span class="lt-sf">月</span></div></div>
+          <div class="lt-fg"><label for="lt-cp-irA">前期利率</label><div class="lt-iw"><input type="number" id="lt-cp-irA" data-f="cp-irA" value="0" step="0.1" min="0" max="20"><span class="lt-sf">%</span></div></div>
+          <div class="lt-fg"><label for="lt-cp-imA">前期</label><div class="lt-iw"><input type="number" id="lt-cp-imA" data-f="cp-imA" value="0" min="0" max="60"><span class="lt-sf">月</span></div></div>
         </div>
-        <div class="lt-fg"><label>年利率</label><div class="lt-iw"><input type="number" data-f="cp-rA" value="2.2" step="0.1" min="0" max="20"><span class="lt-sf">%</span></div></div>
+        <div class="lt-fg"><label for="lt-cp-rA">年利率</label><div class="lt-iw"><input type="number" id="lt-cp-rA" data-f="cp-rA" value="2.2" step="0.1" min="0" max="20"><span class="lt-sf">%</span></div></div>
         <div class="lt-row">
-          <div class="lt-fg"><label>年期</label><div class="lt-iw"><input type="number" data-f="cp-yA" value="30" min="1" max="40"><span class="lt-sf">年</span></div></div>
-          <div class="lt-fg"><label>寬限期</label><div class="lt-iw"><input type="number" data-f="cp-gA" value="0" min="0" max="60"><span class="lt-sf">月</span></div></div>
+          <div class="lt-fg"><label for="lt-cp-yA">年期</label><div class="lt-iw"><input type="number" id="lt-cp-yA" data-f="cp-yA" value="30" min="1" max="40"><span class="lt-sf">年</span></div></div>
+          <div class="lt-fg"><label for="lt-cp-gA">寬限期</label><div class="lt-iw"><input type="number" id="lt-cp-gA" data-f="cp-gA" value="0" min="0" max="60"><span class="lt-sf">月</span></div></div>
         </div>
         <div class="lt-tg" data-g="A"><button type="button" class="on">本息均攤</button><button type="button">等額本金</button></div>
         <div class="lt-rs" data-o="cp-rsA"></div>
       </div>
       <div class="lt-pn">
         <div class="lt-pnhd"><span class="lt-dot" style="background:#8b7a55"></span><b>方案 B</b></div>
-        <div class="lt-fg"><label>貸款金額</label><div class="lt-iw"><input type="number" data-f="cp-pB" value="500" step="10" min="0"><span class="lt-sf">萬元</span></div></div>
+        <div class="lt-fg"><label for="lt-cp-pB">貸款金額</label><div class="lt-iw"><input type="number" id="lt-cp-pB" data-f="cp-pB" value="500" step="10" min="1" max="100000"><span class="lt-sf">萬元</span></div></div>
         <div class="lt-row">
-          <div class="lt-fg"><label>前期利率</label><div class="lt-iw"><input type="number" data-f="cp-irB" value="0" step="0.1" min="0" max="20"><span class="lt-sf">%</span></div></div>
-          <div class="lt-fg"><label>前期</label><div class="lt-iw"><input type="number" data-f="cp-imB" value="0" min="0" max="60"><span class="lt-sf">月</span></div></div>
+          <div class="lt-fg"><label for="lt-cp-irB">前期利率</label><div class="lt-iw"><input type="number" id="lt-cp-irB" data-f="cp-irB" value="0" step="0.1" min="0" max="20"><span class="lt-sf">%</span></div></div>
+          <div class="lt-fg"><label for="lt-cp-imB">前期</label><div class="lt-iw"><input type="number" id="lt-cp-imB" data-f="cp-imB" value="0" min="0" max="60"><span class="lt-sf">月</span></div></div>
         </div>
-        <div class="lt-fg"><label>年利率</label><div class="lt-iw"><input type="number" data-f="cp-rB" value="2.2" step="0.1" min="0" max="20"><span class="lt-sf">%</span></div></div>
+        <div class="lt-fg"><label for="lt-cp-rB">年利率</label><div class="lt-iw"><input type="number" id="lt-cp-rB" data-f="cp-rB" value="2.2" step="0.1" min="0" max="20"><span class="lt-sf">%</span></div></div>
         <div class="lt-row">
-          <div class="lt-fg"><label>年期</label><div class="lt-iw"><input type="number" data-f="cp-yB" value="20" min="1" max="40"><span class="lt-sf">年</span></div></div>
-          <div class="lt-fg"><label>寬限期</label><div class="lt-iw"><input type="number" data-f="cp-gB" value="0" min="0" max="60"><span class="lt-sf">月</span></div></div>
+          <div class="lt-fg"><label for="lt-cp-yB">年期</label><div class="lt-iw"><input type="number" id="lt-cp-yB" data-f="cp-yB" value="20" min="1" max="40"><span class="lt-sf">年</span></div></div>
+          <div class="lt-fg"><label for="lt-cp-gB">寬限期</label><div class="lt-iw"><input type="number" id="lt-cp-gB" data-f="cp-gB" value="0" min="0" max="60"><span class="lt-sf">月</span></div></div>
         </div>
         <div class="lt-tg" data-g="B"><button type="button" class="on">本息均攤</button><button type="button">等額本金</button></div>
         <div class="lt-rs" data-o="cp-rsB"></div>
@@ -48,10 +48,10 @@
   <!-- 提前還款 -->
   <div class="lt-pane" data-p="pp" style="display:none">
     <div class="lt-grid">
-      <div class="lt-fg"><label>貸款金額</label><div class="lt-iw"><input type="number" data-f="pp-pr" value="500" step="10" min="0"><span class="lt-sf">萬元</span></div></div>
-      <div class="lt-fg"><label>年利率</label><div class="lt-iw"><input type="number" data-f="pp-rt" value="2.2" step="0.1" min="0"><span class="lt-sf">%</span></div></div>
-      <div class="lt-fg"><label>年期</label><div class="lt-iw"><input type="number" data-f="pp-yr" value="30" min="1" max="40"><span class="lt-sf">年</span></div></div>
-      <div class="lt-fg"><label>每月多還</label><div class="lt-iw"><input type="number" data-f="pp-ex" value="0.5" step="0.1" min="0"><span class="lt-sf">萬元</span></div></div>
+      <div class="lt-fg"><label for="lt-pp-pr">貸款金額</label><div class="lt-iw"><input type="number" id="lt-pp-pr" data-f="pp-pr" value="500" step="10" min="1" max="100000"><span class="lt-sf">萬元</span></div></div>
+      <div class="lt-fg"><label for="lt-pp-rt">年利率</label><div class="lt-iw"><input type="number" id="lt-pp-rt" data-f="pp-rt" value="2.2" step="0.1" min="0" max="20"><span class="lt-sf">%</span></div></div>
+      <div class="lt-fg"><label for="lt-pp-yr">年期</label><div class="lt-iw"><input type="number" id="lt-pp-yr" data-f="pp-yr" value="30" min="1" max="40"><span class="lt-sf">年</span></div></div>
+      <div class="lt-fg"><label for="lt-pp-ex">每月多還</label><div class="lt-iw"><input type="number" id="lt-pp-ex" data-f="pp-ex" value="0.5" step="0.1" min="0" max="10000"><span class="lt-sf">萬元</span></div></div>
     </div>
     <div data-o="pp-res"></div>
     <div data-o="pp-chart"></div>
@@ -61,10 +61,10 @@
   <div class="lt-pane" data-p="af" style="display:none">
     <p class="lt-desc">從月收入反推安全借款上限。以月收入的 30%（保守）、35%（適中）、40%（積極）作為每月還款上限。</p>
     <div class="lt-grid">
-      <div class="lt-fg"><label>月收入</label><div class="lt-iw"><input type="number" data-f="af-inc" value="6" step="0.5" min="0"><span class="lt-sf">萬元</span></div></div>
-      <div class="lt-fg"><label>現有月付負債</label><div class="lt-iw"><input type="number" data-f="af-dbt" value="0" step="0.1" min="0"><span class="lt-sf">萬元</span></div></div>
-      <div class="lt-fg"><label>預期利率</label><div class="lt-iw"><input type="number" data-f="af-rt" value="2.2" step="0.1" min="0"><span class="lt-sf">%</span></div></div>
-      <div class="lt-fg"><label>貸款年期</label><div class="lt-iw"><input type="number" data-f="af-yr" value="30" min="1" max="40"><span class="lt-sf">年</span></div></div>
+      <div class="lt-fg"><label for="lt-af-inc">月收入</label><div class="lt-iw"><input type="number" id="lt-af-inc" data-f="af-inc" value="6" step="0.5" min="0" max="10000"><span class="lt-sf">萬元</span></div></div>
+      <div class="lt-fg"><label for="lt-af-dbt">現有月付負債</label><div class="lt-iw"><input type="number" id="lt-af-dbt" data-f="af-dbt" value="0" step="0.1" min="0" max="10000"><span class="lt-sf">萬元</span></div></div>
+      <div class="lt-fg"><label for="lt-af-rt">預期利率</label><div class="lt-iw"><input type="number" id="lt-af-rt" data-f="af-rt" value="2.2" step="0.1" min="0" max="20"><span class="lt-sf">%</span></div></div>
+      <div class="lt-fg"><label for="lt-af-yr">貸款年期</label><div class="lt-iw"><input type="number" id="lt-af-yr" data-f="af-yr" value="30" min="1" max="40"><span class="lt-sf">年</span></div></div>
     </div>
     <div data-o="af-res"></div>
   </div>
@@ -73,9 +73,9 @@
   <div class="lt-pane" data-p="st" style="display:none">
     <p class="lt-desc">模擬利率上升對月付金額的影響。提前了解壓力區間，有助於抓出自己的安全邊際。</p>
     <div class="lt-grid">
-      <div class="lt-fg"><label>貸款金額</label><div class="lt-iw"><input type="number" data-f="st-pr" value="500" step="10" min="0"><span class="lt-sf">萬元</span></div></div>
-      <div class="lt-fg"><label>目前利率</label><div class="lt-iw"><input type="number" data-f="st-rt" value="2.2" step="0.1" min="0"><span class="lt-sf">%</span></div></div>
-      <div class="lt-fg"><label>年期</label><div class="lt-iw"><input type="number" data-f="st-yr" value="30" min="1" max="40"><span class="lt-sf">年</span></div></div>
+      <div class="lt-fg"><label for="lt-st-pr">貸款金額</label><div class="lt-iw"><input type="number" id="lt-st-pr" data-f="st-pr" value="500" step="10" min="1" max="100000"><span class="lt-sf">萬元</span></div></div>
+      <div class="lt-fg"><label for="lt-st-rt">目前利率</label><div class="lt-iw"><input type="number" id="lt-st-rt" data-f="st-rt" value="2.2" step="0.1" min="0" max="20"><span class="lt-sf">%</span></div></div>
+      <div class="lt-fg"><label for="lt-st-yr">年期</label><div class="lt-iw"><input type="number" id="lt-st-yr" data-f="st-yr" value="30" min="1" max="40"><span class="lt-sf">年</span></div></div>
     </div>
     <div data-o="st-res" style="margin-top:16px"></div>
   </div>
@@ -102,6 +102,8 @@
 #lt-embed .lt-fg{margin-bottom:12px}
 #lt-embed .lt-fg label{display:block;font-size:11px;color:var(--fog);font-weight:600;letter-spacing:.04em;margin-bottom:3px}
 #lt-embed .lt-iw{display:flex;align-items:center;border:1px solid var(--bd);border-radius:6px;background:#fff}
+#lt-embed .lt-iw.lt-bad{border-color:#9e3a2a}
+#lt-embed .lt-err{font-size:13px;color:var(--neg);line-height:1.7}
 #lt-embed .lt-iw input{flex:1;width:100%;padding:8px 10px;border:none;font-size:15px;font-weight:500;color:var(--ink);background:transparent;outline:none;font-variant-numeric:tabular-nums;min-width:0}
 #lt-embed .lt-sf{padding:0 10px 0 0;font-size:12px;color:var(--fog);font-weight:500;white-space:nowrap}
 #lt-embed .lt-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -149,10 +151,20 @@
     if(!root||root.getAttribute('data-ready'))return;
     root.setAttribute('data-ready','1');
     var q=function(sel){return root.querySelector(sel)};
-    var val=function(k,d){var e=q('[data-f="'+k+'"]');var v=parseFloat(e&&e.value);return isNaN(v)?d:v};
+    /* 讀欄位：req=必填（空白無效）；選填空白視為 0；非數字、超出 min/max、it=整數欄位非整數 → 無效：標 lt-bad、記入 errs、回傳 NaN */
+    var rd=function(k,req,errs,it){
+      var e=q('[data-f="'+k+'"]');if(!e)return NaN;
+      var s=String(e.value).trim(),v=s===''?(req?NaN:0):Number(s),mn=parseFloat(e.getAttribute('min')),mx=parseFloat(e.getAttribute('max'));
+      var ok=!(e.validity&&e.validity.badInput)&&isFinite(v)&&!(v<mn)&&!(v>mx)&&!(it&&v%1!==0);
+      e.parentNode.classList[ok?'remove':'add']('lt-bad');
+      if(!ok){var l=root.querySelector('label[for="'+e.id+'"]'),u=e.parentNode.querySelector('.lt-sf'),ut=u?u.textContent:'';
+        errs.push((l?l.textContent:k)+'（'+mn+'–'+mx+(ut?(ut==='%'?'':' ')+ut:'')+'）')}
+      return ok?v:NaN;
+    };
+    var hint=function(errs){return '<div class="lt-err">請確認：'+errs.join('、')+'</div>'};
     var out=function(k){return root.querySelector('[data-o="'+k+'"]')};
     var f=function(n){return Math.round(n).toLocaleString('zh-TW')};
-    var wan=function(n){return n>=1e8?(n/1e8).toFixed(1)+' 億':n>=1e4?Math.round(n/1e4)+' 萬':f(n)};
+    var wan=function(n){return n>=1e8?(n/1e8).toFixed(1)+' 億':n>=1e4?Math.round(n/1e4)+' 萬':f(n)+' 元'};
 
     /* ── 共用：折線圖（純 SVG，年度取樣）── */
     function chart(title,series,maxV,maxYrs){
@@ -173,7 +185,7 @@
         var d=se.data;if(!d||d.length<2)return;
         var pts=d.map(function(v,j){return (ml+(j/(d.length-1))*w).toFixed(1)+','+(mt+(1-Math.max(0,v)/maxV)*h).toFixed(1)}).join(' ');
         s+='<polygon points="'+ml+','+(mt+h)+' '+pts+' '+(ml+w)+','+(mt+h)+'" fill="'+se.color+'" opacity="0.1"/>';
-        s+='<polyline points="'+pts+'" fill="none" stroke="'+se.color+'" stroke-width="2"'+(se.dash?' stroke-dasharray="4 3"':'')+'/>';
+        s+='<polyline points="'+pts+'"'+(se.dash?' stroke-dasharray="4 3"':'')+' fill="none" stroke="'+se.color+'" stroke-width="2"/>';
       });
       return s+'</svg></div>';
     }
@@ -181,8 +193,8 @@
     /* ── 分頁切換 ── */
     root.querySelectorAll('.lt-tab').forEach(function(btn){
       btn.addEventListener('click',function(){
-        root.querySelectorAll('.lt-tab').forEach(function(b){b.classList.remove('on')});
-        btn.classList.add('on');
+        root.querySelectorAll('.lt-tab').forEach(function(b){b.classList.remove('on');b.setAttribute('aria-selected','false')});
+        btn.classList.add('on');btn.setAttribute('aria-selected','true');
         var t=btn.getAttribute('data-t');
         root.querySelectorAll('.lt-pane').forEach(function(p){
           p.style.display=(p.getAttribute('data-p')===t)?'block':'none';
@@ -195,14 +207,14 @@
     function calcPlan(P,rate,yrs,grace,md,introRate,introMonths){
       P=P*1e4;var rMain=rate/100/12,N=Math.round(yrs*12),G=Math.min(grace||0,N);
       if(P<=0||N<=0)return null;
-      var hasIntro=introRate>0&&introMonths>0;
+      var hasIntro=introMonths>0;
       var rIntro=hasIntro?introRate/100/12:rMain;
       var iEnd=hasIntro?Math.min(introMonths,N):0;
       var rAt=function(m){return (hasIntro&&m<=iEnd)?rIntro:rMain};
       var bal=P,tI=0,sch=[],m;
       for(m=1;m<=G;m++){var gi=bal*(rAt(m)||0);tI+=gi;sch.push(bal)}
       var rem=N-G;if(rem<=0)return null;
-      var mp,introMp=null;
+      var mp,introMp=null,lastMp=null,afterMp=null;
       if(md==='annuity'){
         var r0=rAt(G+1);
         mp=r0===0?bal/rem:bal*r0*Math.pow(1+r0,rem)/(Math.pow(1+r0,rem)-1);
@@ -216,41 +228,52 @@
         }
       }else{
         var mPr=bal/rem;mp=mPr+bal*(rAt(G+1)||0);
-        for(m=G+1;m<=N;m++){var i3=bal*(rAt(m)||0);bal=Math.max(0,bal-mPr);tI+=i3;sch.push(bal)}
+        for(m=G+1;m<=N;m++){var i3=bal*(rAt(m)||0);lastMp=Math.min(mPr,bal)+i3;if(hasIntro&&iEnd>G&&m===iEnd+1)afterMp=lastMp;bal=Math.max(0,bal-mPr);tI+=i3;sch.push(bal)}
       }
-      return{mp:Math.round(mp),
+      var g2=(G>0&&hasIntro&&iEnd<G);
+      return{mp:Math.round(mp),md:md,G:G,
+        lp:lastMp===null?null:Math.round(lastMp),ap:afterMp===null?null:Math.round(afterMp),
         iP:(introMp&&Math.round(introMp)!==Math.round(mp))?Math.round(introMp):null,
         gp:G>0?Math.round(P*(rAt(1)||0)):null,
+        gp2:g2?Math.round(P*(rMain||0)):null,gk:g2?iEnd:0,
         tI:Math.round(tI),tP:Math.round(P+tI),P:P,sch:sch,N:N};
     }
-    function renderPlan(key,r){
+    function renderPlan(key,r,errs){
       var el=out(key);if(!el)return;
+      if(errs&&errs.length){el.innerHTML=hint(errs);return}
       if(!r){el.innerHTML='';return}
-      var h='';
+      var h='',gr=r.gp!==null;
       if(r.iP){
         h+='<div style="font-size:11px;color:#a8a49c;font-weight:600;margin-bottom:6px">前期月付</div>';
         h+='<div class="lt-mp"><span class="pre">NT$</span><span class="v">'+f(r.iP)+'</span></div>';
         h+='<div style="font-size:11px;color:#a8a49c;font-weight:600;margin:10px 0 6px">前期後月付</div>';
         h+='<div class="lt-mp"><span class="pre">NT$</span><span class="v">'+f(r.mp)+'</span></div>';
+      }else if(r.md==='equal'){
+        h+='<div style="font-size:11px;color:#a8a49c;font-weight:600;margin-bottom:6px">'+(gr?'寬限期後首月月付':'首月月付')+'</div>';
+        h+='<div class="lt-mp"><span class="pre">NT$</span><span class="v">'+f(r.mp)+'</span></div>';
+        if(r.lp!==null)h+='<div style="font-size:12px;color:#a8a49c;margin-top:4px">'+(r.ap!==null?'前期後首月 NT$ '+f(r.ap)+'，之後逐月遞減':'逐月遞減')+'，末月 NT$ '+f(r.lp)+'</div>';
       }else{
-        h+='<div style="font-size:11px;color:#a8a49c;font-weight:600;margin-bottom:6px">'+(r.gp?'寬限期後月付':'每月還款')+'</div>';
+        h+='<div style="font-size:11px;color:#a8a49c;font-weight:600;margin-bottom:6px">'+(gr?'寬限期後月付':'每月還款')+'</div>';
         h+='<div class="lt-mp"><span class="pre">NT$</span><span class="v">'+f(r.mp)+'</span></div>';
       }
-      if(r.gp)h+='<div style="font-size:12px;color:#a8a49c;margin-top:4px">寬限期間 NT$ '+f(r.gp)+'/月</div>';
+      if(gr)h+='<div style="font-size:12px;color:#a8a49c;margin-top:4px">寬限期間 NT$ '+f(r.gp)+'<span>/月</span>'+(r.gp2!==null?'（前 '+r.gk+' 個月）、NT$ '+f(r.gp2)+'<span>/月</span>（之後）':'')+'</div>';
       h+='<div class="lt-rsrow"><div><small>總利息</small><div class="n" style="color:#9e3a2a">'+wan(r.tI)+'</div></div>';
       h+='<div><small>總還款</small><div class="n">'+wan(r.tP)+'</div></div></div>';
       el.innerHTML=h;
     }
     function upCompare(){
-      var rA=calcPlan(val('cp-pA',0),val('cp-rA',0),val('cp-yA',30),val('cp-gA',0),method.A,val('cp-irA',0),val('cp-imA',0));
-      var rB=calcPlan(val('cp-pB',0),val('cp-rB',0),val('cp-yB',30),val('cp-gB',0),method.B,val('cp-irB',0),val('cp-imB',0));
-      renderPlan('cp-rsA',rA);renderPlan('cp-rsB',rB);
+      var rdPlan=function(g){var e=[],P=rd('cp-p'+g,1,e),ir=rd('cp-ir'+g,0,e),im=rd('cp-im'+g,0,e,1),R=rd('cp-r'+g,1,e),Y=rd('cp-y'+g,1,e,1),G=rd('cp-g'+g,0,e,1);
+        if(G>=Y*12){q('[data-f="cp-g'+g+'"]').parentNode.classList.add('lt-bad');e.push('寬限期（需短於 '+Y*12+' 個月）')}
+        return{e:e,r:e.length?null:calcPlan(P,R,Y,G,method[g],ir,im)}};
+      var pA=rdPlan('A'),pB=rdPlan('B'),rA=pA.r,rB=pB.r;
+      renderPlan('cp-rsA',rA,pA.e);renderPlan('cp-rsB',rB,pB.e);
       var v=out('cp-vd');
+      /* 任一方案欄位無效 → 該方案為 null，verdict 隱藏；圖表只畫有效的方案 */
       if(rA&&rB){
-        var dm=rA.mp-rB.mp,di=rA.tI-rB.tI;
-        var h='<div class="lt-vi"><div class="vl">月付差額</div><div class="vv" style="color:#a8dcc8">'+(dm>0?'+':dm<0?'−':'±')+' NT$ '+f(Math.abs(dm))+'</div><div class="vn">A '+(dm>0?'較高':dm<0?'較低':'相同')+'</div></div>';
+        var dm=rA.mp-rB.mp,di=rA.tI-rB.tI,bothAn=rA.md==='annuity'&&rB.md==='annuity';
+        var h='<div class="lt-vi"><div class="vl">'+(bothAn?'月付差額':'首月月付差額')+'</div><div class="vv" style="color:#a8dcc8">'+(dm>0?'+':dm<0?'−':'±')+' NT$ '+f(Math.abs(dm))+'</div><div class="vn">A '+(dm>0?'較高':dm<0?'較低':'相同')+'</div></div>';
         h+='<div class="lt-vi"><div class="vl">總利息差額</div><div class="vv" style="color:#e8c88a">'+(di>0?'+':di<0?'−':'±')+' NT$ '+f(Math.abs(di))+'</div><div class="vn">A '+(di>0?'較高':di<0?'較低':'相同')+'</div></div>';
-        if(dm!==0&&di!==0&&(dm>0)!==(di>0)){
+        if(bothAn&&dm!==0&&di!==0&&(dm>0)!==(di>0)){
           h+='<div class="lt-vi ins">月付低的方案總利息反而高，差額相當於 '+Math.round(Math.abs(di/dm))+' 個月的月付差。</div>';
         }
         v.innerHTML=h;v.style.display='flex';
@@ -299,9 +322,10 @@
       return{mp:Math.round(mp),tI:Math.round(tI),months:month,P:P,bs:bs};
     }
     function upPrepay(){
-      var P=val('pp-pr',0),R=val('pp-rt',0),Y=val('pp-yr',30),E=val('pp-ex',0);
-      var base=calcBase(P,R,Y),bo=E>0?calcBoost(P,R,Y,E):null;
+      var er=[],P=rd('pp-pr',1,er),R=rd('pp-rt',1,er),Y=rd('pp-yr',1,er,1),E=rd('pp-ex',0,er);
       var el=out('pp-res'),ce=out('pp-chart');
+      if(er.length){el.innerHTML=hint(er);ce.innerHTML='';return}
+      var base=calcBase(P,R,Y),bo=E>0?calcBoost(P,R,Y,E):null;
       if(!base){el.innerHTML='';ce.innerHTML='';return}
       var h='<div class="lt-cards">';
       h+='<div class="lt-cd" style="background:#f5f4f0"><div class="cdlb" style="color:#a8a49c">原始方案</div>';
@@ -316,8 +340,10 @@
       }
       h+='</div>';
       if(bo){
-        var ms=base.N-bo.months;
-        h+='<div class="lt-note" style="background:#f2ece0;color:#8b7a55">每月多還 NT$ '+f(E*1e4)+'，可以提早 '+Math.floor(ms/12)+' 年'+(ms%12>0?' '+(ms%12)+' 個月':'')+'還清，總利息從 '+wan(base.tI)+' 降到 '+wan(bo.tI)+'。</div>';
+        var ms=base.N-bo.months,yS=Math.floor(ms/12),mS=ms%12,z=base.tI===0;
+        h+='<div class="lt-note" style="background:#f2ece0;color:#8b7a55">'+(z?'利率 0% 時沒有利息可省；':'')+'每月多還 NT$ '+f(E*1e4)+'，';
+        h+=ms>0?'可以提早 '+(yS>0?yS+' 年':'')+(yS>0&&mS>0?' ':'')+(mS>0?mS+' 個月':'')+'還清':'還款期數不變（仍為 '+base.N+' 期）';
+        h+=(z?'':'，總利息從 '+wan(base.tI)+' 降到 '+wan(bo.tI))+'。</div>';
       }
       el.innerHTML=h;
       var yrs=Math.ceil(base.N/12),dN=[base.P],dE=bo?[base.P]:null,idx;
@@ -333,16 +359,17 @@
 
     /* ── 3. 負擔能力 ── */
     function upAfford(){
-      var inc=val('af-inc',0),dbt=val('af-dbt',0),rate=val('af-rt',0),yrs=val('af-yr',30);
+      var er=[],inc=rd('af-inc',1,er),dbt=rd('af-dbt',0,er),rate=rd('af-rt',1,er),yrs=rd('af-yr',1,er,1);
+      if(er.length){out('af-res').innerHTML=hint(er);return}
       var r=rate/100/12,n=Math.round(yrs*12);
       var labels=['保守','適中','積極'],colors=['#2c5545','#8b7a55','#9e3a2a'],
           bg=['#e4ede8','#f2ece0','#faf0ed'],bd=['rgba(44,85,69,.08)','rgba(139,122,85,.08)','rgba(158,58,42,.08)'],
           ratios=[.3,.35,.4];
-      var h='<div class="lt-cards">',best=0,bestM=0;
+      var h='<div class="lt-cards">',best=0,bestM=0,anyP=0;
       for(var i=0;i<3;i++){
         var avail=Math.max(0,inc*1e4*ratios[i]-dbt*1e4),maxP=0;
         if(avail>0&&n>0)maxP=r===0?avail*n:avail*(Math.pow(1+r,n)-1)/(r*Math.pow(1+r,n));
-        if(i===0){best=maxP;bestM=avail}
+        if(i===0){best=maxP;bestM=avail}if(maxP>anyP)anyP=maxP;
         h+='<div class="lt-cd" style="background:'+bg[i]+';border:1px solid '+bd[i]+'">';
         h+='<div class="cdhd"><span class="lt-dot" style="width:6px;height:6px;background:'+colors[i]+'"></span>';
         h+='<span style="font-size:12px;font-weight:600;color:'+colors[i]+'">'+labels[i]+'（月收 '+Math.round(ratios[i]*100)+'%）</span></div>';
@@ -352,13 +379,16 @@
       h+='</div>';
       if(best>0){
         h+='<div class="lt-note" style="border:1px solid #e3e1db;color:#6b6860">以月收入 '+inc+' 萬、利率 '+rate+'%、'+yrs+' 年期計算。保守型建議借款不超過 '+wan(Math.round(best))+'，月付 NT$ '+f(Math.round(bestM))+'，仍保留 70% 收入用於生活開支與儲蓄。</div>';
+      }else if(anyP>0||dbt>0){
+        h+='<div class="lt-note" style="border:1px solid #e3e1db;color:#6b6860">'+(anyP>0?'現有負債已達月收入的 30% 以上，保守型下沒有新增借款空間。':'現有負債已達月收入的 40% 以上，三種配置下都沒有新增借款空間。')+'</div>';
       }
       out('af-res').innerHTML=h;
     }
 
     /* ── 4. 升息測試 ── */
     function upStress(){
-      var P=val('st-pr',0),R=val('st-rt',0),Y=val('st-yr',30);
+      var er=[],P=rd('st-pr',1,er),R=rd('st-rt',1,er),Y=rd('st-yr',1,er,1);
+      if(er.length){out('st-res').innerHTML=hint(er);return}
       var bumps=[0,.5,1,1.5,2],barC=['#2c5545','#5a8a6a','#c4975a','#c47040','#9e3a2a'],res=[];
       for(var j=0;j<bumps.length;j++){
         var rr=R+bumps[j],b=calcBase(P,rr,Y);
@@ -372,7 +402,7 @@
         h+='<div class="lt-brow"><div class="lt-brate" style="color:'+barC[i]+'">'+res[i].rate.toFixed(1)+'%</div>';
         h+='<div class="lt-bwrap"><div class="lt-bfill" style="width:'+Math.max(pct,20)+'%;background:'+barC[i]+';opacity:'+(.15+i*.12)+'"></div>';
         h+='<div class="lt-bval">NT$ '+f(res[i].mp)+'</div></div>';
-        h+='<div class="lt-bdiff" style="color:'+(i===0?'#a8a49c':'#9e3a2a')+';font-weight:'+(i>0?600:400)+'">'+(i===0?'目前':'+'+f(d)+'/月')+'</div></div>';
+        h+='<div class="lt-bdiff" style="color:'+(i===0?'#a8a49c':'#9e3a2a')+';font-weight:'+(i>0?600:400)+'">'+(i===0?'目前':'+'+f(d)+'<span>/月</span>')+'</div></div>';
       }
       var w=res[res.length-1],wd=w.mp-base.mp;
       h+='<div class="lt-note" style="background:#faf0ed;color:#6b6860">若利率從 '+base.rate.toFixed(1)+'% 升至 '+w.rate.toFixed(1)+'%，月付增加 NT$ '+f(wd)+'（增幅 '+((wd/base.mp)*100).toFixed(0)+'%）。整個貸款期間的總利息差距達 '+wan(Math.abs(w.ti-base.ti))+'。</div>';

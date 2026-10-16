@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useId } from "react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 
 const C = {
@@ -12,14 +12,44 @@ const fmt = (n) => Math.round(n).toLocaleString("zh-TW");
 const wan = (n) => {
   if (n >= 100000000) return `${(n / 100000000).toFixed(1)} 億`;
   if (n >= 10000) return `${(n / 10000).toFixed(0)} 萬`;
-  return fmt(n);
+  return `${fmt(n)} 元`;
 };
+const cmpText = (d) => d === 0 ? "相同" : d > 0 ? "A 較高" : "A 較低";
+
+/* 欄位範圍：[min, max, 單位, 必填, 整數] */
+const RANGE = {
+  principal: [1, 100000, "萬元", true], rate: [0, 20, "%", true], years: [1, 40, "年", true, true],
+  income: [0, 10000, "萬元", true], extra: [0, 10000, "萬元", false], debt: [0, 10000, "萬元", false],
+  introRate: [0, 20, "%", false], introMonths: [0, 60, "月", false, true], grace: [0, 60, "月", false, true],
+};
+
+/* 必填空白 → NaN；選填空白 → 0；非數字、超出範圍或整數欄位非整數 → NaN */
+function parseField(raw, [min, max, , required, int]) {
+  if (raw === "" || raw == null) return required ? NaN : 0;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= min && n <= max && (!int || Number.isInteger(n)) ? n : NaN;
+}
+
+/* labels: { 欄位 key: 顯示名稱 }，回傳解析後數值、無效欄位與提示文字 */
+function validate(raw, labels) {
+  const vals = {}, why = {};
+  for (const k of Object.keys(labels)) {
+    vals[k] = parseField(raw[k], RANGE[k]);
+    if (Number.isNaN(vals[k])) why[k] = `${labels[k]}（${RANGE[k][0]}–${RANGE[k][1]} ${RANGE[k][2]}）`;
+  }
+  /* 寬限期需短於總期數（兩欄各自有效時才檢查） */
+  if ("grace" in labels && !why.grace && !why.years && vals.grace >= vals.years * 12)
+    why.grace = `${labels.grace}（需短於 ${vals.years * 12} 個月）`;
+  const bad = Object.keys(labels).filter((k) => why[k]);
+  const msg = bad.length ? "請確認：" + bad.map((k) => why[k]).join("、") : null;
+  return { vals, bad, msg };
+}
 
 function calcLoan({ principal, rate, years, grace = 0, method = "annuity", introRate = 0, introMonths = 0 }) {
   const P = principal * 10000, rMain = rate / 100 / 12;
   const N = years * 12, G = Math.min(grace, N);
   if (P <= 0 || N <= 0) return null;
-  const hasIntro = introRate > 0 && introMonths > 0;
+  const hasIntro = introMonths > 0;
   const rIntro = hasIntro ? introRate / 100 / 12 : rMain;
   const iEnd = hasIntro ? Math.min(introMonths, N) : 0;
   const rAt = (m) => (hasIntro && m <= iEnd) ? rIntro : rMain;
@@ -57,9 +87,15 @@ function calcLoan({ principal, rate, years, grace = 0, method = "annuity", intro
       sch.push({ month: m, balance: bal, interest: i, principal: mPrin, payment: pay });
     }
   }
-  return { monthlyPayment: Math.round(mp),
+  return { monthlyPayment: Math.round(mp), method,
+    lastPayment: method === "equal" ? Math.round(sch[sch.length - 1].payment) : null,
+    /* 等額本金且前期在寬限期後才結束：第 iEnd+1 期月付（前期結束後月付會跳動） */
+    afterIntroPayment: method === "equal" && hasIntro && iEnd > G && iEnd < N
+      ? Math.round(sch[iEnd].payment) : null,
     introPayment: introMp && Math.round(introMp) !== Math.round(mp) ? Math.round(introMp) : null,
     gracePayment: G > 0 ? Math.round(P * (rAt(1) || 0)) : null,
+    graceSplit: G > 0 && hasIntro && iEnd < G
+      ? { k: iEnd, a: Math.round(P * (rIntro || 0)), b: Math.round(P * (rMain || 0)) } : null,
     totalInterest: Math.round(tI), totalPayment: Math.round(tP), principal: P, schedule: sch, months: N };
 }
 
@@ -87,14 +123,39 @@ function calcExtra({ principal, rate, years, grace = 0, extra }) {
     interestSaved: Math.round(base.totalInterest - tI), monthsSaved: base.months - month } };
 }
 
-function Field({ label, value, onChange, suffix, step = 1, min = 0, max }) {
+/* 提前還款說明：0% 利率不提省息；期數不變另行說明；不足 1 年只顯示月數 */
+function prepayNote(base, boosted, extra) {
+  const s = boosted.monthsSaved, y = Math.floor(s / 12), m = s % 12;
+  const when = s > 0
+    ? `可以提早 ${y > 0 ? `${y} 年` : ""}${y > 0 && m > 0 ? " " : ""}${m > 0 ? `${m} 個月` : ""}還清`
+    : `還款期數不變（仍為 ${base.months} 期）`;
+  return base.totalInterest === 0
+    ? `利率 0% 時沒有利息可省；每月多還 NT$ ${fmt(extra * 10000)}，${when}。`
+    : `每月多還 NT$ ${fmt(extra * 10000)}，${when}， 總利息從 ${wan(base.totalInterest)} 降到 ${wan(boosted.totalInterest)}。`;
+}
+
+/* 負擔能力：保守型無借款空間時的說明（保守型 > 0 時回傳 null，沿用原說明） */
+function affordShortfall(result, debt) {
+  if (result[0].maxPrincipal > 0) return null;
+  const anyRoom = result.some((r) => r.maxPrincipal > 0);
+  if (!anyRoom && !(debt > 0)) return null;
+  return anyRoom
+    ? "現有負債已達月收入的 30% 以上，保守型下沒有新增借款空間。"
+    : "現有負債已達月收入的 40% 以上，三種配置下都沒有新增借款空間。";
+}
+
+/* 值以原始字串保存，不在打字途中改寫；瀏覽器判定無法解析的輸入記為 "NaN"（畫面仍保留使用者輸入） */
+function Field({ label, value, onChange, suffix, step = 1, rk, invalid }) {
+  const id = useId();
+  const [min, max] = RANGE[rk];
   return (
     <div style={{ marginBottom: 14 }}>
-      <label style={{ display: "block", fontSize: 11, color: C.fog, marginBottom: 3,
+      <label htmlFor={id} style={{ display: "block", fontSize: 11, color: C.fog, marginBottom: 3,
         fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase" }}>{label}</label>
-      <div style={{ display: "flex", alignItems: "center", border: `1px solid ${C.border}`,
+      <div style={{ display: "flex", alignItems: "center", border: `1px solid ${invalid ? C.neg : C.border}`,
         borderRadius: 6, overflow: "hidden", background: C.card }}>
-        <input type="number" value={value} onChange={(e) => onChange(Number(e.target.value))}
+        <input id={id} type="number" value={value === "NaN" ? "" : value} aria-invalid={invalid || undefined}
+          onChange={(e) => onChange(e.target.validity?.badInput ? "NaN" : e.target.value)}
           step={step} min={min} max={max}
           style={{ flex: 1, padding: "8px 10px", border: "none", fontSize: 15, fontWeight: 500,
             color: C.ink, outline: "none", background: "transparent", fontVariantNumeric: "tabular-nums",
@@ -108,13 +169,15 @@ function Field({ label, value, onChange, suffix, step = 1, min = 0, max }) {
 }
 
 function MethodToggle({ value, onChange }) {
+  const id = useId();
   return (
     <div style={{ marginBottom: 14 }}>
-      <label style={{ display: "block", fontSize: 11, color: C.fog, marginBottom: 3,
-        fontWeight: 600, letterSpacing: "0.04em" }}>還款方式</label>
-      <div style={{ display: "flex", border: `1px solid ${C.border}`, borderRadius: 6, overflow: "hidden" }}>
+      <div id={id} style={{ display: "block", fontSize: 11, color: C.fog, marginBottom: 3,
+        fontWeight: 600, letterSpacing: "0.04em" }}>還款方式</div>
+      <div role="group" aria-labelledby={id}
+        style={{ display: "flex", border: `1px solid ${C.border}`, borderRadius: 6, overflow: "hidden" }}>
         {[["annuity", "本息均攤"], ["equal", "等額本金"]].map(([k, l]) => (
-          <button key={k} onClick={() => onChange(k)} style={{
+          <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} style={{
             flex: 1, padding: "7px 0", fontSize: 12, fontWeight: 600, border: "none", cursor: "pointer",
             background: value === k ? C.ink : C.card, color: value === k ? "#fff" : C.slate,
             transition: "all 0.12s" }}>{l}</button>
@@ -133,28 +196,49 @@ function Num({ value, prefix = "NT$", size = 26, color = C.ink }) {
   );
 }
 
-function PlanPanel({ plan, setPlan, accent, label, result }) {
+function Invalid({ msg, style }) {
+  return (
+    <div role="alert" style={{ padding: "12px 16px", borderRadius: 6, background: C.negSoft,
+      fontSize: 13, color: C.neg, lineHeight: 1.7, ...style }}>{msg}</div>
+  );
+}
+
+const PLAN_LABELS = { principal: "貸款金額", introRate: "前期利率", introMonths: "前期",
+  rate: "年利率", years: "年期", grace: "寬限期" };
+
+function PlanPanel({ plan, setPlan, accent, label, result, check }) {
   const u = (k) => (v) => setPlan((p) => ({ ...p, [k]: v }));
+  const bad = (k) => check.bad.includes(k);
   return (
     <div style={{ flex: 1, minWidth: 240 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
         <div style={{ width: 8, height: 8, borderRadius: "50%", background: accent }} />
         <span style={{ fontSize: 13, fontWeight: 600, color: C.ink }}>{label}</span>
       </div>
-      <Field label="貸款金額" value={plan.principal} onChange={u("principal")} suffix="萬元" step={10} />
+      <Field label="貸款金額" value={plan.principal} onChange={u("principal")} suffix="萬元" step={10} rk="principal" invalid={bad("principal")} />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        <Field label="前期利率" value={plan.introRate} onChange={u("introRate")} suffix="%" step={0.1} min={0} max={20} />
-        <Field label="前期" value={plan.introMonths} onChange={u("introMonths")} suffix="月" min={0} max={60} />
+        <Field label="前期利率" value={plan.introRate} onChange={u("introRate")} suffix="%" step={0.1} rk="introRate" invalid={bad("introRate")} />
+        <Field label="前期" value={plan.introMonths} onChange={u("introMonths")} suffix="月" rk="introMonths" invalid={bad("introMonths")} />
       </div>
-      <Field label="年利率" value={plan.rate} onChange={u("rate")} suffix="%" step={0.1} min={0} max={20} />
+      <Field label="年利率" value={plan.rate} onChange={u("rate")} suffix="%" step={0.1} rk="rate" invalid={bad("rate")} />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        <Field label="年期" value={plan.years} onChange={u("years")} suffix="年" min={1} max={40} />
-        <Field label="寬限期" value={plan.grace} onChange={u("grace")} suffix="月" min={0} max={60} />
+        <Field label="年期" value={plan.years} onChange={u("years")} suffix="年" rk="years" invalid={bad("years")} />
+        <Field label="寬限期" value={plan.grace} onChange={u("grace")} suffix="月" rk="grace" invalid={bad("grace")} />
       </div>
       <MethodToggle value={plan.method} onChange={u("method")} />
+      {check.msg && <Invalid msg={check.msg} style={{ marginTop: 4 }} />}
       {result && (
         <div style={{ padding: 16, borderRadius: 8, background: C.stone, marginTop: 4 }}>
-          {result.introPayment ? (
+          {result.method === "equal" ? (
+            <>
+              <div style={{ fontSize: 11, color: C.fog, fontWeight: 600, marginBottom: 6 }}>
+                {result.gracePayment != null ? "寬限期後首月月付" : "首月月付"}</div>
+              <Num value={result.monthlyPayment} size={28} />
+              <div style={{ fontSize: 12, color: C.fog, marginTop: 4 }}>{result.afterIntroPayment != null
+                ? `前期後首月 NT$ ${fmt(result.afterIntroPayment)}，之後逐月遞減，末月 NT$ ${fmt(result.lastPayment)}`
+                : `逐月遞減，末月 NT$ ${fmt(result.lastPayment)}`}</div>
+            </>
+          ) : result.introPayment ? (
             <>
               <div style={{ fontSize: 11, color: C.fog, fontWeight: 600, marginBottom: 6 }}>前期月付</div>
               <Num value={result.introPayment} size={28} />
@@ -164,12 +248,15 @@ function PlanPanel({ plan, setPlan, accent, label, result }) {
           ) : (
             <>
               <div style={{ fontSize: 11, color: C.fog, fontWeight: 600, marginBottom: 6 }}>
-                {result.gracePayment ? "寬限期後月付" : "每月還款"}</div>
+                {result.gracePayment != null ? "寬限期後月付" : "每月還款"}</div>
               <Num value={result.monthlyPayment} size={28} />
             </>
           )}
-          {result.gracePayment && (
-            <div style={{ fontSize: 12, color: C.fog, marginTop: 4 }}>寬限期間　NT$ {fmt(result.gracePayment)}/月</div>
+          {/* 「/月」包在 template literal 內，避免 build 後產生以 / 開頭的字串常值 */}
+          {result.gracePayment != null && (
+            <div style={{ fontSize: 12, color: C.fog, marginTop: 4 }}>{result.graceSplit
+              ? `寬限期間　NT$ ${fmt(result.graceSplit.a)}/月（前 ${result.graceSplit.k} 個月）、NT$ ${fmt(result.graceSplit.b)}/月（之後）`
+              : `寬限期間　NT$ ${fmt(result.gracePayment)}/月`}</div>
           )}
           <div style={{ display: "flex", gap: 20, marginTop: 14 }}>
             <div><div style={{ fontSize: 11, color: C.fog }}>總利息</div>
@@ -189,10 +276,14 @@ function PlanPanel({ plan, setPlan, accent, label, result }) {
 function CompareTab() {
   const [a, setA] = useState({ principal: 500, rate: 2.2, years: 30, grace: 0, method: "annuity", introRate: 0, introMonths: 0 });
   const [b, setB] = useState({ principal: 500, rate: 2.2, years: 20, grace: 0, method: "annuity", introRate: 0, introMonths: 0 });
-  const rA = useMemo(() => calcLoan(a), [a]);
-  const rB = useMemo(() => calcLoan(b), [b]);
+  const cA = useMemo(() => validate(a, PLAN_LABELS), [a]);
+  const cB = useMemo(() => validate(b, PLAN_LABELS), [b]);
+  const rA = useMemo(() => cA.msg ? null : calcLoan({ ...cA.vals, method: a.method }), [cA, a.method]);
+  const rB = useMemo(() => cB.msg ? null : calcLoan({ ...cB.vals, method: b.method }), [cB, b.method]);
   const diff = rA && rB ? { m: rA.monthlyPayment - rB.monthlyPayment, i: rA.totalInterest - rB.totalInterest } : null;
+  const anyEqual = rA?.method === "equal" || rB?.method === "equal";
   const chart = useMemo(() => {
+    if (cA.msg || cB.msg) return [];
     if (!rA && !rB) return [];
     const mx = Math.max(rA?.schedule.length || 0, rB?.schedule.length || 0);
     const d = [{ y: 0, a: rA?.principal || 0, b: rB?.principal || 0 }];
@@ -201,30 +292,30 @@ function CompareTab() {
       d.push({ y: yr, a: rA?.schedule[idx]?.balance ?? null, b: rB?.schedule[idx]?.balance ?? null });
     }
     return d;
-  }, [rA, rB]);
+  }, [rA, rB, cA, cB]);
 
   return (
     <div>
       <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-        <PlanPanel plan={a} setPlan={setA} accent={C.forest} label="方案 A" result={rA} />
-        <PlanPanel plan={b} setPlan={setB} accent={C.patina} label="方案 B" result={rB} />
+        <PlanPanel plan={a} setPlan={setA} accent={C.forest} label="方案 A" result={rA} check={cA} />
+        <PlanPanel plan={b} setPlan={setB} accent={C.patina} label="方案 B" result={rB} check={cB} />
       </div>
       {diff && (
         <div style={{ marginTop: 20, padding: "16px 20px", borderRadius: 8, background: C.ink, color: "#fff",
           display: "flex", gap: 32, flexWrap: "wrap" }}>
           <div>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.45)", fontWeight: 600 }}>月付差額</div>
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.45)", fontWeight: 600 }}>{anyEqual ? "首月月付差額" : "月付差額"}</div>
             <div style={{ fontSize: 22, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: "#a8dcc8", marginTop: 2 }}>
-              {diff.m > 0 ? "+" : diff.m < 0 ? "−" : "±"} NT$ {fmt(Math.abs(diff.m))}</div>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 1 }}>A {diff.m > 0 ? "較高" : "較低"}</div>
+              {diff.m > 0 ? "+ " : diff.m < 0 ? "− " : ""}NT$ {fmt(Math.abs(diff.m))}</div>
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 1 }}>{cmpText(diff.m)}</div>
           </div>
           <div>
             <div style={{ fontSize: 11, color: "rgba(255,255,255,0.45)", fontWeight: 600 }}>總利息差額</div>
             <div style={{ fontSize: 22, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: "#e8c88a", marginTop: 2 }}>
-              {diff.i > 0 ? "+" : diff.i < 0 ? "−" : "±"} NT$ {fmt(Math.abs(diff.i))}</div>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 1 }}>A {diff.i > 0 ? "較高" : "較低"}</div>
+              {diff.i > 0 ? "+ " : diff.i < 0 ? "− " : ""}NT$ {fmt(Math.abs(diff.i))}</div>
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 1 }}>{cmpText(diff.i)}</div>
           </div>
-          {diff.m !== 0 && diff.i !== 0 && Math.sign(diff.m) !== Math.sign(diff.i) && (
+          {!anyEqual && diff.m !== 0 && diff.i !== 0 && Math.sign(diff.m) !== Math.sign(diff.i) && (
             <div style={{ fontSize: 12, color: "rgba(255,255,255,0.6)", alignSelf: "center", maxWidth: 260, lineHeight: 1.6 }}>
               月付低的方案總利息反而高，差額相當於 {Math.round(Math.abs(diff.i / diff.m))} 個月的月付差。
             </div>
@@ -266,7 +357,9 @@ function CompareTab() {
 function ExtraTab() {
   const [p, setP] = useState({ principal: 500, rate: 2.2, years: 30, grace: 0, extra: 0.5 });
   const u = (k) => (v) => setP((s) => ({ ...s, [k]: v }));
-  const result = useMemo(() => calcExtra(p), [p]);
+  const check = useMemo(() => validate(p, { principal: "貸款金額", rate: "年利率", years: "年期", extra: "每月多還" }), [p]);
+  const v = check.vals;
+  const result = useMemo(() => check.msg ? null : calcExtra({ ...v, grace: p.grace }), [check, p.grace]);
   const chart = useMemo(() => {
     if (!result?.base) return [];
     const bSch = result.base.schedule, eSch = result.boosted?.schedule;
@@ -283,11 +376,12 @@ function ExtraTab() {
   return (
     <div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
-        <Field label="貸款金額" value={p.principal} onChange={u("principal")} suffix="萬元" step={10} />
-        <Field label="年利率" value={p.rate} onChange={u("rate")} suffix="%" step={0.1} min={0} />
-        <Field label="年期" value={p.years} onChange={u("years")} suffix="年" min={1} max={40} />
-        <Field label="每月多還" value={p.extra} onChange={u("extra")} suffix="萬元" step={0.1} min={0} />
+        <Field label="貸款金額" value={p.principal} onChange={u("principal")} suffix="萬元" step={10} rk="principal" invalid={check.bad.includes("principal")} />
+        <Field label="年利率" value={p.rate} onChange={u("rate")} suffix="%" step={0.1} rk="rate" invalid={check.bad.includes("rate")} />
+        <Field label="年期" value={p.years} onChange={u("years")} suffix="年" rk="years" invalid={check.bad.includes("years")} />
+        <Field label="每月多還" value={p.extra} onChange={u("extra")} suffix="萬元" step={0.1} rk="extra" invalid={check.bad.includes("extra")} />
       </div>
+      {check.msg && <Invalid msg={check.msg} style={{ marginTop: 16 }} />}
       {result?.base && (
         <div style={{ marginTop: 16 }}>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
@@ -303,7 +397,7 @@ function ExtraTab() {
               <div style={{ flex: 1, minWidth: 200, padding: 16, borderRadius: 8,
                 background: C.forestSoft, border: `1px solid ${C.forest}22` }}>
                 <div style={{ fontSize: 11, color: C.forest, fontWeight: 600, marginBottom: 8 }}>
-                  每月多還 {p.extra} 萬後</div>
+                  每月多還 {v.extra} 萬後</div>
                 <Num value={result.boosted.monthlyPayment} size={22} color={C.forest} />
                 <div style={{ fontSize: 12, color: C.forest, marginTop: 6 }}>
                   還款 {result.boosted.months} 期（{(result.boosted.months / 12).toFixed(1)} 年）</div>
@@ -315,9 +409,7 @@ function ExtraTab() {
           {result.boosted && (
             <div style={{ marginTop: 14, padding: "12px 16px", borderRadius: 6, background: C.patinaSoft,
               fontSize: 13, color: C.patina, lineHeight: 1.7 }}>
-              每月多還 NT$ {fmt(p.extra * 10000)}，可以提早 {Math.floor(result.boosted.monthsSaved / 12)} 年
-              {result.boosted.monthsSaved % 12 > 0 ? ` ${result.boosted.monthsSaved % 12} 個月` : ""}還清，
-              總利息從 {wan(result.base.totalInterest)} 降到 {wan(result.boosted.totalInterest)}。
+              {prepayNote(result.base, result.boosted, v.extra)}
             </div>
           )}
           {chart.length > 1 && (
@@ -356,7 +448,11 @@ function AffordTab() {
   const [debt, setDebt] = useState(0);
   const [rate, setRate] = useState(2.2);
   const [years, setYears] = useState(30);
+  const check = useMemo(() => validate({ income, debt, rate, years },
+    { income: "月收入", debt: "現有月付負債", rate: "預期利率", years: "貸款年期" }), [income, debt, rate, years]);
   const result = useMemo(() => {
+    if (check.msg) return null;
+    const { income, debt, rate, years } = check.vals;
     const monthly = income * 10000;
     const ratios = [0.3, 0.35, 0.4];
     const r = rate / 100 / 12;
@@ -367,7 +463,8 @@ function AffordTab() {
       const maxP = r === 0 ? available * n : available * (Math.pow(1 + r, n) - 1) / (r * Math.pow(1 + r, n));
       return { ratio, maxPrincipal: Math.round(maxP), monthly: Math.round(available) };
     });
-  }, [income, debt, rate, years]);
+  }, [check]);
+  const bad = (k) => check.bad.includes(k);
 
   const labels = ["保守", "適中", "積極"];
   const colors = [C.forest, C.patina, C.neg];
@@ -378,11 +475,13 @@ function AffordTab() {
         從你的月收入反推安全借款上限。以月收入的 30%（保守）、35%（適中）、40%（積極）作為月付上限。
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
-        <Field label="月收入" value={income} onChange={setIncome} suffix="萬元" step={0.5} min={0} />
-        <Field label="現有月付負債" value={debt} onChange={setDebt} suffix="萬元" step={0.1} min={0} />
-        <Field label="預期利率" value={rate} onChange={setRate} suffix="%" step={0.1} min={0} />
-        <Field label="貸款年期" value={years} onChange={setYears} suffix="年" min={1} max={40} />
+        <Field label="月收入" value={income} onChange={setIncome} suffix="萬元" step={0.5} rk="income" invalid={bad("income")} />
+        <Field label="現有月付負債" value={debt} onChange={setDebt} suffix="萬元" step={0.1} rk="debt" invalid={bad("debt")} />
+        <Field label="預期利率" value={rate} onChange={setRate} suffix="%" step={0.1} rk="rate" invalid={bad("rate")} />
+        <Field label="貸款年期" value={years} onChange={setYears} suffix="年" rk="years" invalid={bad("years")} />
       </div>
+      {check.msg && <Invalid msg={check.msg} style={{ marginTop: 16 }} />}
+      {result && <>
       <div style={{ marginTop: 16, display: "flex", gap: 12, flexWrap: "wrap" }}>
         {result.map((r, i) => (
           <div key={i} style={{ flex: 1, minWidth: 180, padding: 16, borderRadius: 8,
@@ -404,11 +503,18 @@ function AffordTab() {
       {result[0].maxPrincipal > 0 && (
         <div style={{ marginTop: 14, padding: "12px 16px", borderRadius: 6,
           border: `1px solid ${C.border}`, fontSize: 13, color: C.slate, lineHeight: 1.7 }}>
-          以月收入 {income} 萬、利率 {rate}%、{years} 年期計算。
+          以月收入 {check.vals.income} 萬、利率 {check.vals.rate}%、{check.vals.years} 年期計算。
           保守型建議借款不超過 {wan(result[0].maxPrincipal)}，月付 NT$ {fmt(result[0].monthly)}，
           仍保留 70% 收入用於生活開支和儲蓄。
         </div>
       )}
+      {affordShortfall(result, check.vals.debt) && (
+        <div style={{ marginTop: 14, padding: "12px 16px", borderRadius: 6,
+          border: `1px solid ${C.border}`, fontSize: 13, color: C.slate, lineHeight: 1.7 }}>
+          {affordShortfall(result, check.vals.debt)}
+        </div>
+      )}
+      </>}
     </div>
   );
 }
@@ -419,12 +525,16 @@ function StressTab() {
   const [rate, setRate] = useState(2.2);
   const [years, setYears] = useState(30);
   const scenarios = [0, 0.5, 1, 1.5, 2];
+  const check = useMemo(() => validate({ principal, rate, years },
+    { principal: "貸款金額", rate: "目前利率", years: "年期" }), [principal, rate, years]);
   const results = useMemo(() => {
+    if (check.msg) return [];
+    const { principal, rate, years } = check.vals;
     return scenarios.map((bump) => {
       const r = calcLoan({ principal, rate: rate + bump, years });
       return r ? { bump, rate: rate + bump, mp: r.monthlyPayment, ti: r.totalInterest } : null;
     }).filter(Boolean);
-  }, [principal, rate, years]);
+  }, [check]);
 
   const base = results[0];
   const barColors = ["#2c5545", "#5a8a6a", "#c4975a", "#c47040", "#9e3a2a"];
@@ -435,10 +545,11 @@ function StressTab() {
         模擬利率上升對月付金額的影響。台灣正處於利率上升週期，提前了解壓力區間有助於抓安全邊際。
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
-        <Field label="貸款金額" value={principal} onChange={setPrincipal} suffix="萬元" step={10} />
-        <Field label="目前利率" value={rate} onChange={setRate} suffix="%" step={0.1} min={0} />
-        <Field label="年期" value={years} onChange={setYears} suffix="年" min={1} max={40} />
+        <Field label="貸款金額" value={principal} onChange={setPrincipal} suffix="萬元" step={10} rk="principal" invalid={check.bad.includes("principal")} />
+        <Field label="目前利率" value={rate} onChange={setRate} suffix="%" step={0.1} rk="rate" invalid={check.bad.includes("rate")} />
+        <Field label="年期" value={years} onChange={setYears} suffix="年" rk="years" invalid={check.bad.includes("years")} />
       </div>
+      {check.msg && <Invalid msg={check.msg} style={{ marginTop: 16 }} />}
       {results.length > 0 && base && (
         <div style={{ marginTop: 16 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>

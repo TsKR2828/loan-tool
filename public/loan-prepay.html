@@ -22,15 +22,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .note{margin-top:14px;padding:12px 16px;border-radius:6px;background:#f2ece0;font-size:13px;color:#8b7a55;line-height:1.7}
 #pp-chart{margin-top:16px}
 .ch-label{font-size:12px;font-weight:600;color:#6b6860;margin-bottom:10px}
+.iw.bad{border-color:#9e3a2a}
+.err{margin-top:16px;font-size:13px;color:#9e3a2a;line-height:1.7}
 </style>
 </head>
 <body>
 <div class="lt">
   <div class="grid">
-    <div class="fg"><label>貸款金額</label><div class="iw"><input type="number" id="pp-pr" value="500" step="10" min="0"><span class="sf">萬元</span></div></div>
-    <div class="fg"><label>年利率</label><div class="iw"><input type="number" id="pp-rt" value="2.2" step="0.1" min="0"><span class="sf">%</span></div></div>
-    <div class="fg"><label>年期</label><div class="iw"><input type="number" id="pp-yr" value="30" min="1" max="40"><span class="sf">年</span></div></div>
-    <div class="fg"><label>每月多還</label><div class="iw"><input type="number" id="pp-ex" value="0.5" step="0.1" min="0"><span class="sf">萬元</span></div></div>
+    <div class="fg"><label for="pp-pr">貸款金額</label><div class="iw"><input type="number" id="pp-pr" value="500" step="10" min="1" max="100000"><span class="sf">萬元</span></div></div>
+    <div class="fg"><label for="pp-rt">年利率</label><div class="iw"><input type="number" id="pp-rt" value="2.2" step="0.1" min="0" max="20"><span class="sf">%</span></div></div>
+    <div class="fg"><label for="pp-yr">年期</label><div class="iw"><input type="number" id="pp-yr" value="30" min="1" max="40"><span class="sf">年</span></div></div>
+    <div class="fg"><label for="pp-ex">每月多還</label><div class="iw"><input type="number" id="pp-ex" value="0.5" step="0.1" min="0" max="10000"><span class="sf">萬元</span></div></div>
   </div>
   <div id="pp-results"></div>
   <div id="pp-chart"></div>
@@ -38,7 +40,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 <script>
 (function(){
   var f=function(n){return Math.round(n).toLocaleString('zh-TW')};
-  var wan=function(n){return n>=1e8?(n/1e8).toFixed(1)+' 億':n>=1e4?Math.round(n/1e4)+' 萬':f(n)};
+  var wan=function(n){return n>=1e8?(n/1e8).toFixed(1)+' 億':n>=1e4?Math.round(n/1e4)+' 萬':f(n)+' 元'};
 
   // Returns flat array of monthly balances (index 0 = month 1)
   function calcBase(P,rate,yrs){
@@ -92,7 +94,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     s+='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block">';
     for(var i=0;i<=4;i++){
       var gy=mt+(i/4)*h,gv=Math.round(maxV*(1-i/4));
-      s+='<line x1="'+ml+'" y1="'+gy+'" x2="'+(W-mr)+'" y2="'+gy+'" stroke="#eeece7" stroke-width="0.5"/>';
+      s+='<line x1="'+ml+'" y1="'+gy+'" x2="'+(W-mr)+'" y2="'+gy+'" stroke="#eeece7" stroke-width="0.5" />';
       s+='<text x="'+(ml-6)+'" y="'+(gy+3)+'" text-anchor="end" fill="#a8a49c" font-size="10" font-family="-apple-system,sans-serif">'+(gv>=1e4?Math.round(gv/1e4)+'萬':gv)+'</text>';
     }
     var step=Math.max(1,Math.floor(maxYrs/6));
@@ -102,8 +104,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     function area(data,color,dash){
       if(data.length<2)return;
       var pts=data.map(function(v,j){return(ml+(j/(data.length-1))*w).toFixed(1)+','+(mt+(1-v/maxV)*h).toFixed(1)});
-      s+='<polygon points="'+ml+','+(mt+h)+' '+pts.join(' ')+' '+(ml+w)+','+(mt+h)+'" fill="'+color+'" opacity="0.1"/>';
-      s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2"'+(dash?' stroke-dasharray="4 3"':'')+'"/>';
+      s+='<polygon points="'+ml+','+(mt+h)+' '+pts.join(' ')+' '+(ml+w)+','+(mt+h)+'" fill="'+color+'" opacity="0.1" />';
+      s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2"'+(dash?' stroke-dasharray="4 3"':'')+' />';
     }
     area(dN,'#a8a49c',true);
     area(dE,'#2c5545',false);
@@ -111,15 +113,40 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     el.innerHTML=s;
   }
 
+  // 讀欄位並驗證：必填空白/非數字/超出 min~max 即無效；選填空白=0。不改寫欄位值。
+  function rd(id,req,isInt,errs){
+    var el=document.getElementById(id),v=el.value,n=0,bad=false;
+    var mn=parseFloat(el.getAttribute('min')),mx=parseFloat(el.getAttribute('max'));
+    if(el.validity&&el.validity.badInput)bad=true;
+    else if(v==='')bad=req;
+    else{
+      n=Number(v);
+      if(!isFinite(n)||n<mn||n>mx||(isInt&&n%1!==0))bad=true;
+    }
+    el.parentNode.className=bad?'iw bad':'iw';
+    if(bad){
+      var lb=document.querySelector('label[for="'+id+'"]').textContent;
+      var sf=el.parentNode.querySelector('.sf').textContent;
+      errs.push(lb+'（'+mn+'–'+mx+(sf==='%'?'':' ')+sf+'）');
+    }
+    return bad?0:n;
+  }
+
   function up(){
-    var P=parseFloat(document.getElementById('pp-pr').value)||0;
-    var R=parseFloat(document.getElementById('pp-rt').value)||0;
-    var Y=parseInt(document.getElementById('pp-yr').value)||30;
-    var E=parseFloat(document.getElementById('pp-ex').value)||0;
+    var errs=[];
+    var P=rd('pp-pr',true,false,errs);
+    var R=rd('pp-rt',true,false,errs);
+    var Y=rd('pp-yr',true,true,errs);
+    var E=rd('pp-ex',false,false,errs);
+    var el=document.getElementById('pp-results');
+    if(errs.length){
+      el.innerHTML='<div class="err">請確認：'+errs.join('、')+'</div>';
+      document.getElementById('pp-chart').innerHTML='';
+      return;
+    }
 
     var base=calcBase(P,R,Y);
     var boosted=E>0?calcBoosted(P,R,Y,E):null;
-    var el=document.getElementById('pp-results');
 
     if(!base){el.innerHTML='';document.getElementById('pp-chart').innerHTML='';return}
 
@@ -131,7 +158,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 
     if(boosted){
       var saved=base.tI-boosted.tI;
-      var mSaved=base.N-boosted.months;
       h+='<div class="cd" style="background:#e4ede8;border:1px solid rgba(44,85,69,0.12)"><div class="cd-label" style="color:#2c5545">每月多還 '+E+' 萬後</div>';
       h+='<div><span class="pre">NT$</span><span class="val" style="color:#2c5545">'+f(boosted.mp)+'</span></div>';
       h+='<div class="sub" style="color:#2c5545">還款 '+boosted.months+' 期（'+(boosted.months/12).toFixed(1)+' 年）</div>';
@@ -141,9 +167,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 
     if(boosted){
       var mSaved2=base.N-boosted.months;
-      h+='<div class="note">每月多還 NT$ '+f(E*1e4)+'，可以提早 '+Math.floor(mSaved2/12)+' 年';
-      if(mSaved2%12>0)h+=' '+mSaved2%12+' 個月';
-      h+='還清，總利息從 '+wan(base.tI)+' 降到 '+wan(boosted.tI)+'。</div>';
+      var yS=Math.floor(mSaved2/12),mS=mSaved2%12;
+      var payTxt=mSaved2>0?'可以提早 '+(yS>0?yS+' 年':'')+(yS>0&&mS>0?' ':'')+(mS>0?mS+' 個月':'')+'還清':'還款期數不變（仍為 '+base.N+' 期）';
+      if(base.tI===0){
+        h+='<div class="note">利率 0% 時沒有利息可省；每月多還 NT$ '+f(E*1e4)+'，'+payTxt+'。</div>';
+      }else{
+        h+='<div class="note">每月多還 NT$ '+f(E*1e4)+'，'+payTxt+'，總利息從 '+wan(base.tI)+' 降到 '+wan(boosted.tI)+'。</div>';
+      }
     }
     el.innerHTML=h;
     drawChart(base,boosted);

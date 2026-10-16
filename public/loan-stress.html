@@ -22,22 +22,24 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .bar-val{position:absolute;left:10px;top:0;bottom:0;display:flex;align-items:center;font-size:13px;font-weight:600;color:#1a1a18;font-variant-numeric:tabular-nums}
 .bar-diff{width:90px;font-size:12px;font-variant-numeric:tabular-nums;text-align:right;flex-shrink:0}
 .note{margin-top:14px;padding:12px 16px;border-radius:6px;font-size:13px;line-height:1.7}
+.iw.bad{border-color:#9e3a2a}
+.err{font-size:13px;color:#9e3a2a;line-height:1.7}
 </style>
 </head>
 <body>
 <div class="lt">
   <p class="desc">模擬利率上升對月付金額的影響。台灣正處於利率調整週期，提前了解壓力區間有助於抓安全邊際。</p>
   <div class="grid">
-    <div class="fg"><label>貸款金額</label><div class="iw"><input type="number" id="st-pr" value="500" step="10" min="0"><span class="sf">萬元</span></div></div>
-    <div class="fg"><label>目前利率</label><div class="iw"><input type="number" id="st-rt" value="2.2" step="0.1" min="0"><span class="sf">%</span></div></div>
-    <div class="fg"><label>年期</label><div class="iw"><input type="number" id="st-yr" value="30" min="1" max="40"><span class="sf">年</span></div></div>
+    <div class="fg"><label for="st-pr">貸款金額</label><div class="iw"><input type="number" id="st-pr" value="500" step="10" min="1" max="100000"><span class="sf">萬元</span></div></div>
+    <div class="fg"><label for="st-rt">目前利率</label><div class="iw"><input type="number" id="st-rt" value="2.2" step="0.1" min="0" max="20"><span class="sf">%</span></div></div>
+    <div class="fg"><label for="st-yr">年期</label><div class="iw"><input type="number" id="st-yr" value="30" min="1" max="40"><span class="sf">年</span></div></div>
   </div>
   <div id="st-results" style="margin-top:16px"></div>
 </div>
 <script>
 (function(){
   var f=function(n){return Math.round(n).toLocaleString('zh-TW')};
-  var wan=function(n){return n>=1e8?(n/1e8).toFixed(1)+' 億':n>=1e4?Math.round(n/1e4)+' 萬':f(n)};
+  var wan=function(n){return n>=1e8?(n/1e8).toFixed(1)+' 億':n>=1e4?Math.round(n/1e4)+' 萬':f(n)+' 元'};
   var bumps=[0,0.5,1,1.5,2];
   var barC=['#2c5545','#5a8a6a','#c4975a','#c47040','#9e3a2a'];
 
@@ -54,10 +56,32 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     return{mp:Math.round(mp),tI:Math.round(tI)};
   }
 
+  // 讀欄位並驗證：必填空白/非數字/超出 min~max 即無效；選填空白=0。不改寫欄位值。
+  function rd(id,req,isInt,errs){
+    var el=document.getElementById(id),v=el.value,n=0,bad=false;
+    var mn=parseFloat(el.getAttribute('min')),mx=parseFloat(el.getAttribute('max'));
+    if(el.validity&&el.validity.badInput)bad=true;
+    else if(v==='')bad=req;
+    else{
+      n=Number(v);
+      if(!isFinite(n)||n<mn||n>mx||(isInt&&n%1!==0))bad=true;
+    }
+    el.parentNode.className=bad?'iw bad':'iw';
+    if(bad){
+      var lb=document.querySelector('label[for="'+id+'"]').textContent;
+      var sf=el.parentNode.querySelector('.sf').textContent;
+      errs.push(lb+'（'+mn+'–'+mx+(sf==='%'?'':' ')+sf+'）');
+    }
+    return bad?0:n;
+  }
+
   function up(){
-    var P=parseFloat(document.getElementById('st-pr').value)||0;
-    var R=parseFloat(document.getElementById('st-rt').value)||0;
-    var Y=parseInt(document.getElementById('st-yr').value)||30;
+    var errs=[];
+    var P=rd('st-pr',true,false,errs);
+    var R=rd('st-rt',true,false,errs);
+    var Y=rd('st-yr',true,true,errs);
+    var el=document.getElementById('st-results');
+    if(errs.length){el.innerHTML='<div class="err">請確認：'+errs.join('、')+'</div>';return}
 
     var results=[];
     for(var j=0;j<bumps.length;j++){
@@ -68,7 +92,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 
     var base=results[0];
     var maxMP=results[results.length-1].mp;
-    var el=document.getElementById('st-results');
 
     if(!base.mp||base.mp<=0){el.innerHTML='';return}
 
@@ -85,7 +108,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
       h+='<div class="bar-val">NT$ '+f(r.mp)+'</div>';
       h+='</div>';
       h+='<div class="bar-diff" style="color:'+(i===0?'#a8a49c':'#9e3a2a')+';font-weight:'+(i>0?'600':'400')+'">';
-      h+=(i===0?'目前':'+'+f(diff)+'/月');
+      h+=(i===0?'目前':'+'+f(diff)+'&#47;月');
       h+='</div>';
       h+='</div>';
     }

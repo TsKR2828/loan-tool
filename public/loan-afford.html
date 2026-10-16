@@ -23,38 +23,61 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .cd .val{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;color:#1a1a18}
 .cd .sub{font-size:12px;color:#6b6860;margin-top:6px;font-variant-numeric:tabular-nums}
 .note{margin-top:14px;padding:12px 16px;border-radius:6px;border:1px solid #e3e1db;font-size:13px;color:#6b6860;line-height:1.7}
+.iw.bad{border-color:#9e3a2a}
+.err{margin-top:16px;font-size:13px;color:#9e3a2a;line-height:1.7}
 </style>
 </head>
 <body>
 <div class="lt">
   <p class="desc">從月收入反推安全借款上限。以月收入的 30%（保守）、35%（適中）、40%（積極）作為每月還款上限。</p>
   <div class="grid">
-    <div class="fg"><label>月收入</label><div class="iw"><input type="number" id="af-inc" value="6" step="0.5" min="0"><span class="sf">萬元</span></div></div>
-    <div class="fg"><label>現有月付負債</label><div class="iw"><input type="number" id="af-dbt" value="0" step="0.1" min="0"><span class="sf">萬元</span></div></div>
-    <div class="fg"><label>預期利率</label><div class="iw"><input type="number" id="af-rt" value="2.2" step="0.1" min="0"><span class="sf">%</span></div></div>
-    <div class="fg"><label>貸款年期</label><div class="iw"><input type="number" id="af-yr" value="30" min="1" max="40"><span class="sf">年</span></div></div>
+    <div class="fg"><label for="af-inc">月收入</label><div class="iw"><input type="number" id="af-inc" value="6" step="0.5" min="0" max="10000"><span class="sf">萬元</span></div></div>
+    <div class="fg"><label for="af-dbt">現有月付負債</label><div class="iw"><input type="number" id="af-dbt" value="0" step="0.1" min="0" max="10000"><span class="sf">萬元</span></div></div>
+    <div class="fg"><label for="af-rt">預期利率</label><div class="iw"><input type="number" id="af-rt" value="2.2" step="0.1" min="0" max="20"><span class="sf">%</span></div></div>
+    <div class="fg"><label for="af-yr">貸款年期</label><div class="iw"><input type="number" id="af-yr" value="30" min="1" max="40"><span class="sf">年</span></div></div>
   </div>
   <div id="af-results"></div>
 </div>
 <script>
 (function(){
   var f=function(n){return Math.round(n).toLocaleString('zh-TW')};
-  var wan=function(n){return n>=1e8?(n/1e8).toFixed(1)+' 億':n>=1e4?Math.round(n/1e4)+' 萬':f(n)};
+  var wan=function(n){return n>=1e8?(n/1e8).toFixed(1)+' 億':n>=1e4?Math.round(n/1e4)+' 萬':f(n)+' 元'};
   var labels=['保守','適中','積極'];
   var colors=['#2c5545','#8b7a55','#9e3a2a'];
   var bgColors=['#e4ede8','#f2ece0','#faf0ed'];
   var borderColors=['rgba(44,85,69,0.08)','rgba(139,122,85,0.08)','rgba(158,58,42,0.08)'];
   var ratios=[0.3,0.35,0.4];
 
+  // 讀欄位並驗證：必填空白/非數字/超出 min~max 即無效；選填空白=0。不改寫欄位值。
+  function rd(id,req,isInt,errs){
+    var el=document.getElementById(id),v=el.value,n=0,bad=false;
+    var mn=parseFloat(el.getAttribute('min')),mx=parseFloat(el.getAttribute('max'));
+    if(el.validity&&el.validity.badInput)bad=true;
+    else if(v==='')bad=req;
+    else{
+      n=Number(v);
+      if(!isFinite(n)||n<mn||n>mx||(isInt&&n%1!==0))bad=true;
+    }
+    el.parentNode.className=bad?'iw bad':'iw';
+    if(bad){
+      var lb=document.querySelector('label[for="'+id+'"]').textContent;
+      var sf=el.parentNode.querySelector('.sf').textContent;
+      errs.push(lb+'（'+mn+'–'+mx+(sf==='%'?'':' ')+sf+'）');
+    }
+    return bad?0:n;
+  }
+
   function up(){
-    var inc=parseFloat(document.getElementById('af-inc').value)||0;
-    var dbt=parseFloat(document.getElementById('af-dbt').value)||0;
-    var rate=parseFloat(document.getElementById('af-rt').value)||0;
-    var yrs=parseInt(document.getElementById('af-yr').value)||30;
-    var r=rate/100/12, n=yrs*12;
+    var errs=[];
+    var inc=rd('af-inc',true,false,errs);
+    var dbt=rd('af-dbt',false,false,errs);
+    var rate=rd('af-rt',true,false,errs);
+    var yrs=rd('af-yr',true,true,errs);
     var el=document.getElementById('af-results');
+    if(errs.length){el.innerHTML='<div class="err">請確認：'+errs.join('、')+'</div>';return}
+    var r=rate/100/12, n=yrs*12;
     var h='<div class="cards">';
-    var bestMax=0, bestMonthly=0;
+    var bestMax=0, bestMonthly=0, anyMax=false;
     for(var i=0;i<3;i++){
       var avail=inc*1e4*ratios[i]-dbt*1e4;
       if(avail<0) avail=0;
@@ -63,6 +86,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
         maxP=r===0?avail*n:avail*(Math.pow(1+r,n)-1)/(r*Math.pow(1+r,n));
       }
       if(i===0){bestMax=maxP;bestMonthly=avail}
+      if(maxP>0)anyMax=true;
       h+='<div class="cd" style="background:'+bgColors[i]+';border:1px solid '+borderColors[i]+'">';
       h+='<div class="cd-hd"><span class="dot" style="background:'+colors[i]+'"></span>';
       h+='<span style="color:'+colors[i]+'">'+labels[i]+'（月收 '+Math.round(ratios[i]*100)+'%）</span></div>';
@@ -74,6 +98,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     h+='</div>';
     if(bestMax>0){
       h+='<div class="note">以月收入 '+inc+' 萬、利率 '+rate+'%、'+yrs+' 年期計算。保守型建議借款不超過 '+wan(Math.round(bestMax))+'，月付 NT$ '+f(Math.round(bestMonthly))+'，仍保留 70% 收入用於生活開支和儲蓄。</div>';
+    }else if(anyMax){
+      h+='<div class="note">現有負債已達月收入的 30% 以上，保守型下沒有新增借款空間。</div>';
+    }else if(dbt>0){
+      h+='<div class="note">現有負債已達月收入的 40% 以上，三種配置下都沒有新增借款空間。</div>';
     }
     el.innerHTML=h;
   }
